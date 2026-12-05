@@ -41,7 +41,7 @@ jobs:
           Get-ChildItem DeskPet\app -Recurse -Directory -Filter __pycache__ | Remove-Item -Recurse -Force
           $bat = "@echo off`r`nstart `"`" `"%~dp0python\pythonw.exe`" `"%~dp0app\deskpet_main.py`"`r`n"
           [IO.File]::WriteAllText("DeskPet\启动桌宠.bat", $bat, [Text.Encoding]::ASCII)
-          Compress-Archive -Path DeskPet -DestinationPath DeskPet-portable.zip -Force
+          7z a -tzip -mx=5 DeskPet-portable.zip DeskPet | Out-Null
           Get-Item DeskPet-portable.zip | Select-Object Name, Length
 
       - name: Upload files
