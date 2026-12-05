@@ -1,4 +1,4 @@
-name: Build DeskPet.exe
+name: Build DeskPet
 
 on:
   push:
@@ -27,15 +27,36 @@ jobs:
           --add-data "panel;panel" --add-data "pets;pets" --add-data "assets;assets"
           --hidden-import PIL.ImageTk deskpet_main.py
 
-      - name: Upload exe
+      - name: Build portable version (with official signed Python inside)
+        shell: pwsh
+        run: |
+          python -m pip uninstall -y pyinstaller pyinstaller-hooks-contrib altgraph pefile pywin32-ctypes
+          $py = $env:pythonLocation
+          New-Item -ItemType Directory -Force -Path DeskPet\python, DeskPet\app | Out-Null
+          Copy-Item -Recurse -Force "$py\*" DeskPet\python
+          $junk = "Lib\test","Lib\idlelib","Lib\ensurepip","Lib\lib2to3","Lib\turtledemo","include","libs","Scripts","Doc","Tools"
+          foreach ($j in $junk) { Remove-Item -Recurse -Force -ErrorAction SilentlyContinue "DeskPet\python\$j" }
+          Get-ChildItem DeskPet\python -Recurse -Directory -Filter __pycache__ | Remove-Item -Recurse -Force
+          Copy-Item -Recurse deskpet, panel, pets, assets, deskpet_main.py DeskPet\app
+          Get-ChildItem DeskPet\app -Recurse -Directory -Filter __pycache__ | Remove-Item -Recurse -Force
+          $bat = "@echo off`r`nstart `"`" `"%~dp0python\pythonw.exe`" `"%~dp0app\deskpet_main.py`"`r`n"
+          [IO.File]::WriteAllText("DeskPet\启动桌宠.bat", $bat, [Text.Encoding]::ASCII)
+          Compress-Archive -Path DeskPet -DestinationPath DeskPet-portable.zip -Force
+          Get-Item DeskPet-portable.zip | Select-Object Name, Length
+
+      - name: Upload files
         uses: actions/upload-artifact@v4
         with:
           name: DeskPet
-          path: dist/DeskPet.exe
+          path: |
+            dist/DeskPet.exe
+            DeskPet-portable.zip
 
       - name: Publish release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ github.run_number }}
           name: DeskPet v${{ github.run_number }}
-          files: dist/DeskPet.exe
+          files: |
+            dist/DeskPet.exe
+            DeskPet-portable.zip
